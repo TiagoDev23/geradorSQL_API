@@ -1,5 +1,9 @@
 # Banco de demonstração
 
+O [levantamento do banco real](modelagem-de-dados/README.md) inclui o DER
+resumido e detalhado, o dicionário completo e os metadados consultados no
+PostgreSQL em 23/11/2026.
+
 Banco PostgreSQL usado para demonstrar a plataforma sobre um schema realista.
 Ele é tratado como qualquer banco externo: acessado por `node-postgres`, jamais
 por Prisma ([D2](DECISIONS.md), [D15](DECISIONS.md)).
@@ -113,9 +117,10 @@ Scripts em `infra/demo-database/`, aplicados em ordem:
 | `04-seed.sql` | dados de referência e carga inicial |
 | `scripts/generate-observations.sql` | geração das observações horárias |
 
-O `README.md` do diretório descreve a ordem de execução. A carga é
-determinística: reexecutar os scripts em um banco vazio reproduz a mesma
-estrutura e o mesmo volume.
+O `README.md` do diretório descreve a ordem de execução. As expressões geram
+dados sintéticos, e as janelas temporais usam `now()`. Reexecutar a carga em
+outro instante pode acrescentar observações e previsões. A quantidade de
+resumos diários depende das datas UTC abrangidas pela janela de observações.
 
 ## Limitações
 

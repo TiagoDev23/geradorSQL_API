@@ -1,0 +1,1112 @@
+﻿{
+    "views":  [
+                  {
+                      "name":  "vw_resumo_eventos",
+                      "schema":  "impactos",
+                      "definition":  " SELECT ev.id AS evento_id,\n    te.codigo AS tipo_codigo,\n    te.nome AS tipo_nome,\n    m.nome AS municipio,\n    uf.sigla AS estado,\n    ev.inicio_em,\n    ev.fim_em,\n    ev.severidade,\n    ev.precipitacao_total,\n    ev.velocidade_maxima_vento,\n    count(i.id) AS registros_impacto,\n    COALESCE(sum(i.pessoas_afetadas), 0::bigint) AS pessoas_afetadas,\n    COALESCE(sum(i.desalojados), 0::bigint) AS desalojados,\n    COALESCE(sum(i.desabrigados), 0::bigint) AS desabrigados,\n    COALESCE(sum(i.area_agricola_afetada), 0::numeric) AS area_agricola_afetada,\n    COALESCE(sum(i.prejuizo_estimado), 0::numeric) AS prejuizo_estimado\n   FROM meteorologia.eventos_climaticos ev\n     JOIN referencia.tipos_evento te ON te.id = ev.tipo_evento_id\n     JOIN referencia.municipios m ON m.id = ev.municipio_id\n     JOIN referencia.estados uf ON uf.id = m.estado_id\n     LEFT JOIN impactos.impactos_climaticos i ON i.evento_id = ev.id\n  GROUP BY ev.id, te.codigo, te.nome, m.nome, uf.sigla, ev.inicio_em, ev.fim_em, ev.severidade, ev.precipitacao_total, ev.velocidade_maxima_vento;"
+                  },
+                  {
+                      "name":  "vw_observacoes_detalhadas",
+                      "schema":  "meteorologia",
+                      "definition":  " SELECT o.id AS observacao_id,\n    o.observado_em,\n    e.codigo AS estacao_codigo,\n    e.nome AS estacao_nome,\n    m.nome AS municipio,\n    uf.sigla AS estado,\n    o.temperatura,\n    o.umidade,\n    o.precipitacao,\n    o.velocidade_vento\n   FROM meteorologia.observacoes o\n     JOIN referencia.estacoes e ON e.id = o.estacao_id\n     JOIN referencia.municipios m ON m.id = e.municipio_id\n     JOIN referencia.estados uf ON uf.id = m.estado_id;"
+                  }
+              ],
+    "tables":  [
+                   {
+                       "name":  "impactos_climaticos",
+                       "schema":  "impactos",
+                       "columns":  [
+                                       {
+                                           "fk":  false,
+                                           "pk":  true,
+                                           "name":  "id",
+                                           "type":  "bigint",
+                                           "default":  "nextval(\u0027impactos.impactos_climaticos_id_seq\u0027::regclass)",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  true,
+                                           "pk":  false,
+                                           "name":  "evento_id",
+                                           "type":  "bigint",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  true,
+                                           "pk":  false,
+                                           "name":  "municipio_id",
+                                           "type":  "bigint",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "pessoas_afetadas",
+                                           "type":  "integer",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "desalojados",
+                                           "type":  "integer",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "desabrigados",
+                                           "type":  "integer",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "area_agricola_afetada",
+                                           "type":  "numeric(14,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "prejuizo_estimado",
+                                           "type":  "numeric(16,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "interrupcao_energia",
+                                           "type":  "boolean",
+                                           "default":  "false",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "interrupcao_agua",
+                                           "type":  "boolean",
+                                           "default":  "false",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "descricao",
+                                           "type":  "text",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "registrado_em",
+                                           "type":  "timestamp with time zone",
+                                           "default":  "now()",
+                                           "nullable":  false
+                                       }
+                                   ],
+                       "indexes":  [
+                                       {
+                                           "name":  "impactos_climaticos_evento_id_idx",
+                                           "definition":  "CREATE INDEX impactos_climaticos_evento_id_idx ON impactos.impactos_climaticos USING btree (evento_id)"
+                                       },
+                                       {
+                                           "name":  "impactos_climaticos_municipio_id_idx",
+                                           "definition":  "CREATE INDEX impactos_climaticos_municipio_id_idx ON impactos.impactos_climaticos USING btree (municipio_id)"
+                                       },
+                                       {
+                                           "name":  "impactos_climaticos_pkey",
+                                           "definition":  "CREATE UNIQUE INDEX impactos_climaticos_pkey ON impactos.impactos_climaticos USING btree (id)"
+                                       }
+                                   ],
+                       "constraints":  [
+                                           {
+                                               "name":  "impactos_climaticos_area_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (area_agricola_afetada IS NULL OR area_agricola_afetada \u003e= 0::numeric)"
+                                           },
+                                           {
+                                               "name":  "impactos_climaticos_desabrigados_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (desabrigados IS NULL OR desabrigados \u003e= 0)"
+                                           },
+                                           {
+                                               "name":  "impactos_climaticos_desalojados_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (desalojados IS NULL OR desalojados \u003e= 0)"
+                                           },
+                                           {
+                                               "name":  "impactos_climaticos_evento_fkey",
+                                               "type":  "f",
+                                               "definition":  "FOREIGN KEY (evento_id) REFERENCES meteorologia.eventos_climaticos(id)"
+                                           },
+                                           {
+                                               "name":  "impactos_climaticos_municipio_fkey",
+                                               "type":  "f",
+                                               "definition":  "FOREIGN KEY (municipio_id) REFERENCES referencia.municipios(id)"
+                                           },
+                                           {
+                                               "name":  "impactos_climaticos_pessoas_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (pessoas_afetadas IS NULL OR pessoas_afetadas \u003e= 0)"
+                                           },
+                                           {
+                                               "name":  "impactos_climaticos_pkey",
+                                               "type":  "p",
+                                               "definition":  "PRIMARY KEY (id)"
+                                           },
+                                           {
+                                               "name":  "impactos_climaticos_prejuizo_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (prejuizo_estimado IS NULL OR prejuizo_estimado \u003e= 0::numeric)"
+                                           }
+                                       ]
+                   },
+                   {
+                       "name":  "eventos_climaticos",
+                       "schema":  "meteorologia",
+                       "columns":  [
+                                       {
+                                           "fk":  false,
+                                           "pk":  true,
+                                           "name":  "id",
+                                           "type":  "bigint",
+                                           "default":  "nextval(\u0027meteorologia.eventos_climaticos_id_seq\u0027::regclass)",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  true,
+                                           "pk":  false,
+                                           "name":  "tipo_evento_id",
+                                           "type":  "smallint",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  true,
+                                           "pk":  false,
+                                           "name":  "municipio_id",
+                                           "type":  "bigint",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "inicio_em",
+                                           "type":  "timestamp with time zone",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "fim_em",
+                                           "type":  "timestamp with time zone",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "severidade",
+                                           "type":  "character varying(20)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "descricao",
+                                           "type":  "text",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "temperatura_maxima",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "precipitacao_total",
+                                           "type":  "numeric(10,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "velocidade_maxima_vento",
+                                           "type":  "numeric(7,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "criado_em",
+                                           "type":  "timestamp with time zone",
+                                           "default":  "now()",
+                                           "nullable":  false
+                                       }
+                                   ],
+                       "indexes":  [
+                                       {
+                                           "name":  "eventos_climaticos_em_curso_idx",
+                                           "definition":  "CREATE INDEX eventos_climaticos_em_curso_idx ON meteorologia.eventos_climaticos USING btree (inicio_em) WHERE (fim_em IS NULL)"
+                                       },
+                                       {
+                                           "name":  "eventos_climaticos_municipio_inicio_idx",
+                                           "definition":  "CREATE INDEX eventos_climaticos_municipio_inicio_idx ON meteorologia.eventos_climaticos USING btree (municipio_id, inicio_em)"
+                                       },
+                                       {
+                                           "name":  "eventos_climaticos_pkey",
+                                           "definition":  "CREATE UNIQUE INDEX eventos_climaticos_pkey ON meteorologia.eventos_climaticos USING btree (id)"
+                                       },
+                                       {
+                                           "name":  "eventos_climaticos_tipo_evento_id_idx",
+                                           "definition":  "CREATE INDEX eventos_climaticos_tipo_evento_id_idx ON meteorologia.eventos_climaticos USING btree (tipo_evento_id)"
+                                       }
+                                   ],
+                       "constraints":  [
+                                           {
+                                               "name":  "eventos_climaticos_municipio_fkey",
+                                               "type":  "f",
+                                               "definition":  "FOREIGN KEY (municipio_id) REFERENCES referencia.municipios(id)"
+                                           },
+                                           {
+                                               "name":  "eventos_climaticos_periodo_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (fim_em IS NULL OR fim_em \u003e= inicio_em)"
+                                           },
+                                           {
+                                               "name":  "eventos_climaticos_pkey",
+                                               "type":  "p",
+                                               "definition":  "PRIMARY KEY (id)"
+                                           },
+                                           {
+                                               "name":  "eventos_climaticos_precipitacao_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (precipitacao_total IS NULL OR precipitacao_total \u003e= 0::numeric)"
+                                           },
+                                           {
+                                               "name":  "eventos_climaticos_severidade_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (severidade::text = ANY (ARRAY[\u0027BAIXA\u0027::character varying, \u0027MODERADA\u0027::character varying, \u0027ALTA\u0027::character varying, \u0027EXTREMA\u0027::character varying]::text[]))"
+                                           },
+                                           {
+                                               "name":  "eventos_climaticos_tipo_fkey",
+                                               "type":  "f",
+                                               "definition":  "FOREIGN KEY (tipo_evento_id) REFERENCES referencia.tipos_evento(id)"
+                                           },
+                                           {
+                                               "name":  "eventos_climaticos_vento_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (velocidade_maxima_vento IS NULL OR velocidade_maxima_vento \u003e= 0::numeric)"
+                                           }
+                                       ]
+                   },
+                   {
+                       "name":  "observacoes",
+                       "schema":  "meteorologia",
+                       "columns":  [
+                                       {
+                                           "fk":  false,
+                                           "pk":  true,
+                                           "name":  "id",
+                                           "type":  "bigint",
+                                           "default":  "nextval(\u0027meteorologia.observacoes_id_seq\u0027::regclass)",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  true,
+                                           "pk":  false,
+                                           "name":  "estacao_id",
+                                           "type":  "bigint",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "observado_em",
+                                           "type":  "timestamp with time zone",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "temperatura",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "temperatura_minima",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "temperatura_maxima",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "umidade",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "pressao_atmosferica",
+                                           "type":  "numeric(8,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "precipitacao",
+                                           "type":  "numeric(8,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "velocidade_vento",
+                                           "type":  "numeric(7,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "direcao_vento",
+                                           "type":  "smallint",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "radiacao_solar",
+                                           "type":  "numeric(10,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "criado_em",
+                                           "type":  "timestamp with time zone",
+                                           "default":  "now()",
+                                           "nullable":  false
+                                       }
+                                   ],
+                       "indexes":  [
+                                       {
+                                           "name":  "observacoes_estacao_observado_em_key",
+                                           "definition":  "CREATE UNIQUE INDEX observacoes_estacao_observado_em_key ON meteorologia.observacoes USING btree (estacao_id, observado_em)"
+                                       },
+                                       {
+                                           "name":  "observacoes_observado_em_idx",
+                                           "definition":  "CREATE INDEX observacoes_observado_em_idx ON meteorologia.observacoes USING btree (observado_em)"
+                                       },
+                                       {
+                                           "name":  "observacoes_pkey",
+                                           "definition":  "CREATE UNIQUE INDEX observacoes_pkey ON meteorologia.observacoes USING btree (id)"
+                                       }
+                                   ],
+                       "constraints":  [
+                                           {
+                                               "name":  "observacoes_direcao_vento_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (direcao_vento IS NULL OR direcao_vento \u003e= 0 AND direcao_vento \u003c= 359)"
+                                           },
+                                           {
+                                               "name":  "observacoes_estacao_fkey",
+                                               "type":  "f",
+                                               "definition":  "FOREIGN KEY (estacao_id) REFERENCES referencia.estacoes(id)"
+                                           },
+                                           {
+                                               "name":  "observacoes_estacao_observado_em_key",
+                                               "type":  "u",
+                                               "definition":  "UNIQUE (estacao_id, observado_em)"
+                                           },
+                                           {
+                                               "name":  "observacoes_pkey",
+                                               "type":  "p",
+                                               "definition":  "PRIMARY KEY (id)"
+                                           },
+                                           {
+                                               "name":  "observacoes_precipitacao_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (precipitacao IS NULL OR precipitacao \u003e= 0::numeric)"
+                                           },
+                                           {
+                                               "name":  "observacoes_radiacao_solar_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (radiacao_solar IS NULL OR radiacao_solar \u003e= 0::numeric)"
+                                           },
+                                           {
+                                               "name":  "observacoes_umidade_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (umidade IS NULL OR umidade \u003e= 0::numeric AND umidade \u003c= 100::numeric)"
+                                           },
+                                           {
+                                               "name":  "observacoes_velocidade_vento_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (velocidade_vento IS NULL OR velocidade_vento \u003e= 0::numeric)"
+                                           }
+                                       ]
+                   },
+                   {
+                       "name":  "previsoes",
+                       "schema":  "meteorologia",
+                       "columns":  [
+                                       {
+                                           "fk":  false,
+                                           "pk":  true,
+                                           "name":  "id",
+                                           "type":  "bigint",
+                                           "default":  "nextval(\u0027meteorologia.previsoes_id_seq\u0027::regclass)",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  true,
+                                           "pk":  false,
+                                           "name":  "municipio_id",
+                                           "type":  "bigint",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "gerada_em",
+                                           "type":  "timestamp with time zone",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "prevista_para",
+                                           "type":  "timestamp with time zone",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "temperatura_minima",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "temperatura_maxima",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "umidade",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "precipitacao_prevista",
+                                           "type":  "numeric(8,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "probabilidade_chuva",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "velocidade_vento",
+                                           "type":  "numeric(7,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       }
+                                   ],
+                       "indexes":  [
+                                       {
+                                           "name":  "previsoes_municipio_gerada_prevista_key",
+                                           "definition":  "CREATE UNIQUE INDEX previsoes_municipio_gerada_prevista_key ON meteorologia.previsoes USING btree (municipio_id, gerada_em, prevista_para)"
+                                       },
+                                       {
+                                           "name":  "previsoes_municipio_prevista_para_idx",
+                                           "definition":  "CREATE INDEX previsoes_municipio_prevista_para_idx ON meteorologia.previsoes USING btree (municipio_id, prevista_para)"
+                                       },
+                                       {
+                                           "name":  "previsoes_pkey",
+                                           "definition":  "CREATE UNIQUE INDEX previsoes_pkey ON meteorologia.previsoes USING btree (id)"
+                                       }
+                                   ],
+                       "constraints":  [
+                                           {
+                                               "name":  "previsoes_horizonte_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (prevista_para \u003e= gerada_em)"
+                                           },
+                                           {
+                                               "name":  "previsoes_municipio_fkey",
+                                               "type":  "f",
+                                               "definition":  "FOREIGN KEY (municipio_id) REFERENCES referencia.municipios(id)"
+                                           },
+                                           {
+                                               "name":  "previsoes_municipio_gerada_prevista_key",
+                                               "type":  "u",
+                                               "definition":  "UNIQUE (municipio_id, gerada_em, prevista_para)"
+                                           },
+                                           {
+                                               "name":  "previsoes_pkey",
+                                               "type":  "p",
+                                               "definition":  "PRIMARY KEY (id)"
+                                           },
+                                           {
+                                               "name":  "previsoes_precipitacao_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (precipitacao_prevista IS NULL OR precipitacao_prevista \u003e= 0::numeric)"
+                                           },
+                                           {
+                                               "name":  "previsoes_probabilidade_chuva_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (probabilidade_chuva IS NULL OR probabilidade_chuva \u003e= 0::numeric AND probabilidade_chuva \u003c= 100::numeric)"
+                                           },
+                                           {
+                                               "name":  "previsoes_umidade_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (umidade IS NULL OR umidade \u003e= 0::numeric AND umidade \u003c= 100::numeric)"
+                                           }
+                                       ]
+                   },
+                   {
+                       "name":  "resumos_diarios",
+                       "schema":  "meteorologia",
+                       "columns":  [
+                                       {
+                                           "fk":  true,
+                                           "pk":  true,
+                                           "name":  "estacao_id",
+                                           "type":  "bigint",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  true,
+                                           "name":  "data",
+                                           "type":  "date",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "temperatura_minima",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "temperatura_maxima",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "temperatura_media",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "umidade_media",
+                                           "type":  "numeric(5,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "precipitacao_total",
+                                           "type":  "numeric(10,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "velocidade_media_vento",
+                                           "type":  "numeric(7,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "velocidade_maxima_vento",
+                                           "type":  "numeric(7,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       }
+                                   ],
+                       "indexes":  [
+                                       {
+                                           "name":  "resumos_diarios_data_idx",
+                                           "definition":  "CREATE INDEX resumos_diarios_data_idx ON meteorologia.resumos_diarios USING btree (data)"
+                                       },
+                                       {
+                                           "name":  "resumos_diarios_pkey",
+                                           "definition":  "CREATE UNIQUE INDEX resumos_diarios_pkey ON meteorologia.resumos_diarios USING btree (estacao_id, data)"
+                                       }
+                                   ],
+                       "constraints":  [
+                                           {
+                                               "name":  "resumos_diarios_estacao_fkey",
+                                               "type":  "f",
+                                               "definition":  "FOREIGN KEY (estacao_id) REFERENCES referencia.estacoes(id)"
+                                           },
+                                           {
+                                               "name":  "resumos_diarios_pkey",
+                                               "type":  "p",
+                                               "definition":  "PRIMARY KEY (estacao_id, data)"
+                                           },
+                                           {
+                                               "name":  "resumos_diarios_temperatura_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (temperatura_minima IS NULL OR temperatura_maxima IS NULL OR temperatura_maxima \u003e= temperatura_minima)"
+                                           },
+                                           {
+                                               "name":  "resumos_diarios_umidade_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (umidade_media IS NULL OR umidade_media \u003e= 0::numeric AND umidade_media \u003c= 100::numeric)"
+                                           }
+                                       ]
+                   },
+                   {
+                       "name":  "estacoes",
+                       "schema":  "referencia",
+                       "columns":  [
+                                       {
+                                           "fk":  false,
+                                           "pk":  true,
+                                           "name":  "id",
+                                           "type":  "bigint",
+                                           "default":  "nextval(\u0027referencia.estacoes_id_seq\u0027::regclass)",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "codigo",
+                                           "type":  "character varying(30)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "nome",
+                                           "type":  "character varying(150)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  true,
+                                           "pk":  false,
+                                           "name":  "municipio_id",
+                                           "type":  "bigint",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "latitude",
+                                           "type":  "numeric(9,6)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "longitude",
+                                           "type":  "numeric(9,6)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "altitude",
+                                           "type":  "numeric(8,2)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "ativa",
+                                           "type":  "boolean",
+                                           "default":  "true",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "instalada_em",
+                                           "type":  "date",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "criado_em",
+                                           "type":  "timestamp with time zone",
+                                           "default":  "now()",
+                                           "nullable":  false
+                                       }
+                                   ],
+                       "indexes":  [
+                                       {
+                                           "name":  "estacoes_ativa_idx",
+                                           "definition":  "CREATE INDEX estacoes_ativa_idx ON referencia.estacoes USING btree (ativa) WHERE ativa"
+                                       },
+                                       {
+                                           "name":  "estacoes_codigo_key",
+                                           "definition":  "CREATE UNIQUE INDEX estacoes_codigo_key ON referencia.estacoes USING btree (codigo)"
+                                       },
+                                       {
+                                           "name":  "estacoes_municipio_id_idx",
+                                           "definition":  "CREATE INDEX estacoes_municipio_id_idx ON referencia.estacoes USING btree (municipio_id)"
+                                       },
+                                       {
+                                           "name":  "estacoes_pkey",
+                                           "definition":  "CREATE UNIQUE INDEX estacoes_pkey ON referencia.estacoes USING btree (id)"
+                                       }
+                                   ],
+                       "constraints":  [
+                                           {
+                                               "name":  "estacoes_codigo_key",
+                                               "type":  "u",
+                                               "definition":  "UNIQUE (codigo)"
+                                           },
+                                           {
+                                               "name":  "estacoes_latitude_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (latitude \u003e= \u0027-90\u0027::integer::numeric AND latitude \u003c= 90::numeric)"
+                                           },
+                                           {
+                                               "name":  "estacoes_longitude_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (longitude \u003e= \u0027-180\u0027::integer::numeric AND longitude \u003c= 180::numeric)"
+                                           },
+                                           {
+                                               "name":  "estacoes_municipio_fkey",
+                                               "type":  "f",
+                                               "definition":  "FOREIGN KEY (municipio_id) REFERENCES referencia.municipios(id)"
+                                           },
+                                           {
+                                               "name":  "estacoes_pkey",
+                                               "type":  "p",
+                                               "definition":  "PRIMARY KEY (id)"
+                                           }
+                                       ]
+                   },
+                   {
+                       "name":  "estados",
+                       "schema":  "referencia",
+                       "columns":  [
+                                       {
+                                           "fk":  false,
+                                           "pk":  true,
+                                           "name":  "id",
+                                           "type":  "smallint",
+                                           "default":  "nextval(\u0027referencia.estados_id_seq\u0027::regclass)",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "sigla",
+                                           "type":  "character(2)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "nome",
+                                           "type":  "character varying(100)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       }
+                                   ],
+                       "indexes":  [
+                                       {
+                                           "name":  "estados_pkey",
+                                           "definition":  "CREATE UNIQUE INDEX estados_pkey ON referencia.estados USING btree (id)"
+                                       },
+                                       {
+                                           "name":  "estados_sigla_key",
+                                           "definition":  "CREATE UNIQUE INDEX estados_sigla_key ON referencia.estados USING btree (sigla)"
+                                       }
+                                   ],
+                       "constraints":  [
+                                           {
+                                               "name":  "estados_pkey",
+                                               "type":  "p",
+                                               "definition":  "PRIMARY KEY (id)"
+                                           },
+                                           {
+                                               "name":  "estados_sigla_key",
+                                               "type":  "u",
+                                               "definition":  "UNIQUE (sigla)"
+                                           }
+                                       ]
+                   },
+                   {
+                       "name":  "municipios",
+                       "schema":  "referencia",
+                       "columns":  [
+                                       {
+                                           "fk":  false,
+                                           "pk":  true,
+                                           "name":  "id",
+                                           "type":  "bigint",
+                                           "default":  "nextval(\u0027referencia.municipios_id_seq\u0027::regclass)",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  true,
+                                           "pk":  false,
+                                           "name":  "estado_id",
+                                           "type":  "smallint",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "nome",
+                                           "type":  "character varying(150)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "codigo_ibge",
+                                           "type":  "character varying(10)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "latitude",
+                                           "type":  "numeric(9,6)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "longitude",
+                                           "type":  "numeric(9,6)",
+                                           "default":  null,
+                                           "nullable":  true
+                                       }
+                                   ],
+                       "indexes":  [
+                                       {
+                                           "name":  "municipios_codigo_ibge_key",
+                                           "definition":  "CREATE UNIQUE INDEX municipios_codigo_ibge_key ON referencia.municipios USING btree (codigo_ibge)"
+                                       },
+                                       {
+                                           "name":  "municipios_estado_id_idx",
+                                           "definition":  "CREATE INDEX municipios_estado_id_idx ON referencia.municipios USING btree (estado_id)"
+                                       },
+                                       {
+                                           "name":  "municipios_estado_nome_key",
+                                           "definition":  "CREATE UNIQUE INDEX municipios_estado_nome_key ON referencia.municipios USING btree (estado_id, nome)"
+                                       },
+                                       {
+                                           "name":  "municipios_pkey",
+                                           "definition":  "CREATE UNIQUE INDEX municipios_pkey ON referencia.municipios USING btree (id)"
+                                       }
+                                   ],
+                       "constraints":  [
+                                           {
+                                               "name":  "municipios_codigo_ibge_key",
+                                               "type":  "u",
+                                               "definition":  "UNIQUE (codigo_ibge)"
+                                           },
+                                           {
+                                               "name":  "municipios_estado_fkey",
+                                               "type":  "f",
+                                               "definition":  "FOREIGN KEY (estado_id) REFERENCES referencia.estados(id)"
+                                           },
+                                           {
+                                               "name":  "municipios_estado_nome_key",
+                                               "type":  "u",
+                                               "definition":  "UNIQUE (estado_id, nome)"
+                                           },
+                                           {
+                                               "name":  "municipios_latitude_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (latitude IS NULL OR latitude \u003e= \u0027-90\u0027::integer::numeric AND latitude \u003c= 90::numeric)"
+                                           },
+                                           {
+                                               "name":  "municipios_longitude_check",
+                                               "type":  "c",
+                                               "definition":  "CHECK (longitude IS NULL OR longitude \u003e= \u0027-180\u0027::integer::numeric AND longitude \u003c= 180::numeric)"
+                                           },
+                                           {
+                                               "name":  "municipios_pkey",
+                                               "type":  "p",
+                                               "definition":  "PRIMARY KEY (id)"
+                                           }
+                                       ]
+                   },
+                   {
+                       "name":  "tipos_evento",
+                       "schema":  "referencia",
+                       "columns":  [
+                                       {
+                                           "fk":  false,
+                                           "pk":  true,
+                                           "name":  "id",
+                                           "type":  "smallint",
+                                           "default":  "nextval(\u0027referencia.tipos_evento_id_seq\u0027::regclass)",
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "codigo",
+                                           "type":  "character varying(50)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "nome",
+                                           "type":  "character varying(100)",
+                                           "default":  null,
+                                           "nullable":  false
+                                       },
+                                       {
+                                           "fk":  false,
+                                           "pk":  false,
+                                           "name":  "descricao",
+                                           "type":  "text",
+                                           "default":  null,
+                                           "nullable":  true
+                                       }
+                                   ],
+                       "indexes":  [
+                                       {
+                                           "name":  "tipos_evento_codigo_key",
+                                           "definition":  "CREATE UNIQUE INDEX tipos_evento_codigo_key ON referencia.tipos_evento USING btree (codigo)"
+                                       },
+                                       {
+                                           "name":  "tipos_evento_nome_key",
+                                           "definition":  "CREATE UNIQUE INDEX tipos_evento_nome_key ON referencia.tipos_evento USING btree (nome)"
+                                       },
+                                       {
+                                           "name":  "tipos_evento_pkey",
+                                           "definition":  "CREATE UNIQUE INDEX tipos_evento_pkey ON referencia.tipos_evento USING btree (id)"
+                                       }
+                                   ],
+                       "constraints":  [
+                                           {
+                                               "name":  "tipos_evento_codigo_key",
+                                               "type":  "u",
+                                               "definition":  "UNIQUE (codigo)"
+                                           },
+                                           {
+                                               "name":  "tipos_evento_nome_key",
+                                               "type":  "u",
+                                               "definition":  "UNIQUE (nome)"
+                                           },
+                                           {
+                                               "name":  "tipos_evento_pkey",
+                                               "type":  "p",
+                                               "definition":  "PRIMARY KEY (id)"
+                                           }
+                                       ]
+                   }
+               ],
+    "schemas":  [
+                    "impactos",
+                    "meteorologia",
+                    "public",
+                    "referencia"
+                ],
+    "database":  "gerador_api_demo",
+    "row_counts":  {
+                       "referencia.estados":  27,
+                       "referencia.estacoes":  90,
+                       "referencia.municipios":  81,
+                       "meteorologia.previsoes":  405,
+                       "referencia.tipos_evento":  6,
+                       "meteorologia.observacoes":  43200,
+                       "impactos.impactos_climaticos":  121,
+                       "meteorologia.resumos_diarios":  1890,
+                       "meteorologia.eventos_climaticos":  81
+                   },
+    "captured_at":  "2026-11-24T00:00:23.276434+00:00",
+    "server_version":  "17.11"
+}

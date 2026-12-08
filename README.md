@@ -65,79 +65,175 @@ publicados usam `x-api-key`. Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 
 ## Pré-requisitos
 
-Para executar a stack completa: Git, Docker e Docker Compose.
+- Git e Docker Desktop com Docker Compose e containers Linux habilitados.
+- Para desenvolvimento local, Node.js 24 e pnpm 11.22.0, versões utilizadas pelo projeto.
+- Portas 3000, 3001, 5434 e 5435 disponíveis.
 
-Para desenvolvimento fora do Docker: Node.js 22+ e pnpm 11, além dos containers
-de banco.
+Os comandos abaixo usam PowerShell e devem ser executados na raiz do repositório.
 
-## Configuração
+## Clonar e configurar
 
-```bash
-git clone <url-do-repositorio>
+```powershell
+git clone https://github.com/TiagoDev23/geradorSQL_API.git Meu-gerador-de-api
 cd Meu-gerador-de-api
-
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
 ```
 
-Preencha os dois arquivos:
+Na primeira execução, crie os arquivos de configuração. Os comandos preservam arquivos já existentes.
 
-- `.env` — credenciais dos containers PostgreSQL e `NEXT_PUBLIC_API_URL`;
-- `apps/api/.env` — `DATABASE_URL`, `CONNECTION_ENCRYPTION_KEY` e `JWT_SECRET`.
-
-Os dois segredos da aplicação devem ser gerados localmente:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"    # CONNECTION_ENCRYPTION_KEY
-node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))" # JWT_SECRET
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+if (!(Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.env }
+if (!(Test-Path apps/web/.env.local)) { Copy-Item apps/web/.env.example apps/web/.env.local }
 ```
 
-Nenhum segredo é versionado. Os arquivos `.env.example` contêm apenas os nomes
-das variáveis.
+Preencha `.env` com os nomes e as credenciais dos bancos. Os valores abaixo são exemplos de configuração, e os marcadores de senha devem ser substituídos por senhas locais.
 
-## Executar com Docker
+```dotenv
+POSTGRES_PLATFORM_DB=gerador_api_platform
+POSTGRES_PLATFORM_USER=platform
+POSTGRES_PLATFORM_PASSWORD=SUBSTITUA_PELA_SENHA_DA_PLATAFORMA
+POSTGRES_DEMO_DB=gerador_api_demo
+POSTGRES_DEMO_USER=demo
+POSTGRES_DEMO_PASSWORD=SUBSTITUA_PELA_SENHA_DO_DEMO
+NEXT_PUBLIC_API_URL=http://localhost:3001
+CORS_ORIGINS=http://localhost:3000
+```
 
-```bash
+Em `apps/api/.env`, configure a conexão com o banco interno usando as mesmas credenciais da plataforma.
+
+```dotenv
+PORT=3001
+DATABASE_URL=postgresql://platform:SENHA_DA_PLATAFORMA@127.0.0.1:5434/gerador_api_platform?schema=public
+CONNECTION_ENCRYPTION_KEY=CHAVE_HEXADECIMAL_DE_64_CARACTERES
+JWT_SECRET=SEGREDO_JWT_GERADO_LOCALMENTE
+JWT_EXPIRES_IN=1d
+CORS_ORIGINS=http://localhost:3000
+```
+
+Caracteres especiais na senha da `DATABASE_URL` precisam ser codificados para URL. A senha em `POSTGRES_PLATFORM_PASSWORD` permanece em seu formato original. A URL interna da API no Compose é montada a partir dessas variáveis, por isso senhas aleatórias em hexadecimal simplificam a configuração nos dois modos.
+
+Gere cada senha e a chave de criptografia com uma execução independente do primeiro comando. Use o segundo para o segredo JWT.
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Para executar exclusivamente por Docker, esses valores também podem ser gerados com Node em um container.
+
+```powershell
+docker run --rm node:24-alpine node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+docker run --rm node:24-alpine node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Em `apps/web/.env.local`, mantenha `NEXT_PUBLIC_API_URL=http://localhost:3001`. Os arquivos `.env` ficam apenas no ambiente local. Preserve a chave de criptografia ao reutilizar um banco interno que já contenha conexões cadastradas.
+
+## Opção 1 — Executar tudo com Docker
+
+Abra o Docker Desktop e aguarde o mecanismo Linux ficar disponível. Encerre servidores locais iniciados por `pnpm` com `Ctrl+C` antes de usar as mesmas portas no Docker.
+
+```powershell
 docker compose up --build -d
-```
-
-| Serviço | Endereço |
-|---|---|
-| Painel web | http://localhost:3000 |
-| API | http://localhost:3001 |
-| PostgreSQL da plataforma | localhost:5434 |
-| PostgreSQL de demonstração | localhost:5435 |
-
-A API aplica as migrations pendentes com `prisma migrate deploy` na
-inicialização. Para acompanhar e encerrar:
-
-```bash
 docker compose ps
 docker compose logs api --tail 30
-docker compose down
 ```
 
-> `docker compose down -v` apagaria os volumes dos bancos. Não faz parte do uso
-> normal.
+A imagem da API gera o Prisma Client durante o build e aplica as migrations existentes com `prisma migrate deploy` na inicialização. A primeira compilação precisa de acesso à internet para baixar imagens, dependências e fontes do painel.
 
-## Desenvolvimento local
+| Serviço | Endereço no host |
+|---|---|
+| Painel | http://localhost:3000 |
+| API | http://localhost:3001 |
+| Saúde da API | http://localhost:3001/health |
+| Saúde do banco interno | http://localhost:3001/health/database |
+| PostgreSQL interno | 127.0.0.1:5434 |
+| PostgreSQL de demonstração | 127.0.0.1:5435 |
 
-Com os containers de banco no ar:
+Para encerrar os containers e preservar os volumes de dados, execute `docker compose down`. A opção `-v` remove os volumes e seus dados.
 
-```bash
-pnpm install
-pnpm dev:api    # http://localhost:3001
-pnpm dev:web    # http://localhost:3000
+## Opção 2 — Desenvolvimento local com pnpm
+
+Instale a versão do pnpm utilizada pelo projeto, se necessário.
+
+```powershell
+npm install --global pnpm@11.22.0
 ```
 
-Neste modo a API acessa os bancos pelo host: a plataforma em `127.0.0.1:5434` e
-o banco demo em `127.0.0.1:5435`.
+Inicie os bancos e prepare o backend. Ao trocar do modo Docker para desenvolvimento, pare os containers de aplicação para liberar as portas.
+
+```powershell
+docker compose stop web api
+docker compose up -d postgres-platform postgres-demo
+pnpm install --frozen-lockfile
+pnpm --filter api exec prisma generate
+pnpm --filter api exec prisma migrate deploy
+```
+
+Abra dois terminais na raiz. No primeiro, inicie o backend.
+
+```powershell
+pnpm dev:api
+```
+
+No segundo, inicie o frontend.
+
+```powershell
+pnpm dev:web
+```
+
+Acesse http://localhost:3000. A API atende em http://localhost:3001. Para encerrar cada servidor local, pressione `Ctrl+C` em seu terminal.
+
+## Primeiro acesso e login
+
+Abra http://localhost:3000/signup e crie sua conta. Depois entre em http://localhost:3000/login com o e-mail e a senha cadastrados. A instalação nova utiliza o cadastro pela interface, sem credenciais de login predefinidas.
+
+Crie um projeto e acesse **Banco de dados** para cadastrar e testar a conexão PostgreSQL. Cada conta acessa seus próprios projetos.
+
+## Preparar o banco meteorológico
+
+O Compose cria o banco de demonstração vazio em um volume novo. Para carregar os schemas, tabelas, views e dados sintéticos, execute os scripts em ordem. O exemplo usa `demo` e `gerador_api_demo`, conforme a configuração sugerida acima.
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+foreach ($arquivo in @('01-schema.sql', '02-indexes.sql', '03-views.sql', '04-seed.sql')) {
+    Get-Content -LiteralPath "infra/demo-database/$arquivo" -Raw -Encoding utf8 |
+        docker exec -i gerador-api-demo-db psql -U demo -d gerador_api_demo -v ON_ERROR_STOP=1
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao executar $arquivo" }
+}
+```
+
+Uma base já carregada pode ser reutilizada. As janelas do seed dependem do instante da execução e podem acrescentar observações e previsões em execuções posteriores.
+
+No formulário de conexão da plataforma, use o endereço conforme o modo de execução da **API**.
+
+| Campo | API no Docker | API local via pnpm |
+|---|---|---|
+| Host | `postgres-demo` | `127.0.0.1` |
+| Porta | `5432` | `5435` |
+| Banco | `gerador_api_demo` | `gerador_api_demo` |
+| Usuário | `demo` | `demo` |
+| Senha | Valor de `POSTGRES_DEMO_PASSWORD` | Valor de `POSTGRES_DEMO_PASSWORD` |
+| SSL | Desabilitado para o demo local | Desabilitado para o demo local |
+
+O banco contém os schemas `referencia`, `meteorologia` e `impactos`. O schema `public` fica vazio. Selecione um schema no explorador para visualizar suas tabelas.
+
+## Problemas comuns
+
+| Sintoma | Como resolver |
+|---|---|
+| Next.js abre na porta 3002 | A porta 3000 está ocupada. Para desenvolver com pnpm, execute `docker compose stop web api` e reinicie os servidores locais. |
+| API falha com `EADDRINUSE` na 3001 | Encerre a outra instância da API que está usando essa porta. |
+| Conexão retorna 503 | Consulte `docker compose logs api --tail 50` ou o terminal da API e confira host, porta e credenciais da conexão cadastrada. |
+| `ECONNREFUSED 127.0.0.1:5435` dentro do Docker | Cadastre o banco demo como `postgres-demo:5432` quando a API estiver no Docker. |
+| Erro de CORS | Configure `CORS_ORIGINS` com a origem real do painel. No modo Docker, a variável está no `.env` da raiz. No modo local, em `apps/api/.env`. No Docker, aplique com `docker compose up -d api`; no modo local, reinicie a API. |
+| Prisma Client ausente | Execute `pnpm --filter api exec prisma generate` antes do build ou do servidor local. |
+| Tabelas meteorológicas ausentes | Aplique os scripts do banco demo e selecione o schema correto no explorador. |
 
 ## Fluxo principal
 
 ```text
 criar conta → criar projeto → cadastrar conexão PostgreSQL → testar conexão →
-explorar schemas e tabelas → escrever SELECT com parâmetros → executar →
+explorar schemas e tabelas → escrever SELECT com parâmetros → salvar e executar →
 publicar como endpoint → criar API Key → consumir → acompanhar logs e OpenAPI
 ```
 
@@ -148,9 +244,8 @@ GET /runtime/:projectSlug/:version/:endpointSlug
 x-api-key: <sua-api-key>
 ```
 
-```bash
-curl "http://localhost:3001/runtime/clima-demo/v1/observacoes?estacaoId=1" \
-  -H "x-api-key: SUA_API_KEY"
+```powershell
+curl.exe "http://localhost:3001/runtime/clima-demo/v1/observacoes?estacaoId=1" -H "x-api-key: SUA_API_KEY"
 ```
 
 A resposta traz `columns`, `rows`, `rowCount`, `maxRows`, `truncated` e
@@ -186,7 +281,7 @@ pnpm lint
 pnpm build
 ```
 
-Estado atual: 361 testes no backend e 25 no painel. O fechamento do MVP incluiu
+Na validação registrada, passaram 361 testes no backend e 25 no painel. O fechamento do MVP incluiu
 uma avaliação de desempenho do runtime em ambiente local, registrada em
 [docs/DEVELOPMENT_REPORT.md](docs/DEVELOPMENT_REPORT.md).
 
@@ -199,6 +294,9 @@ uma avaliação de desempenho do runtime em ambiente local, registrada em
 | [DECISIONS](docs/DECISIONS.md) | decisões técnicas e suas justificativas |
 | [DEVELOPMENT_REPORT](docs/DEVELOPMENT_REPORT.md) | evolução da implementação e resultados |
 | [METEOROLOGY_DATABASE](docs/METEOROLOGY_DATABASE.md) | banco de demonstração |
+| [Índice da documentação](docs/README.md) | organização e geração dos diagramas |
+| [Modelagem de dados](docs/modelagem-de-dados/README.md) | DER e dicionário conferidos no PostgreSQL de demonstração |
+| [Demonstração do TCC](docs/evidencias-tcc/demonstracao/README.md) | capturas reais e resultados observados |
 
 ## Limitações
 

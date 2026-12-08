@@ -244,3 +244,39 @@ cadastrada pelo nome do serviço da rede Docker.
 Limitações conscientes: PostgreSQL como único SGBD; runtime restrito a `GET`
 sobre `SELECT`; sem paginação sobre SQL arbitrário; sem rate limiting; sem
 Swagger UI embarcado; sem pipeline de integração contínua.
+
+---
+
+## 23/11/2026 — Organização documental e DER meteorológico
+
+**Objetivo**
+
+Organizar as fontes e imagens da documentação e produzir a modelagem do banco externo utilizado na demonstração do TCC.
+
+**Implementação realizada**
+
+Movimentação das fontes de casos de uso e classes para `docs/diagramas` e das imagens existentes para `docs/out`. Criação de `docs/modelagem-de-dados` com DER resumido e detalhado em PlantUML, dicionário, consulta de metadados e captura JSON. Inclusão de um comando PowerShell para exportar SVG e PNG nos novos caminhos.
+
+**Decisões técnicas**
+
+O catálogo do PostgreSQL de demonstração foi utilizado como fonte primária. A representação utiliza notação pé de galinha, PKs, FKs e tipos reais. A versão resumida reúne as nove tabelas e atributos selecionados em formato retrato. A detalhada apresenta as 78 colunas para consulta ampliada.
+
+**Funcionamento**
+
+A consulta em transação somente leitura reúne schemas, colunas, defaults, restrições, índices, views e contagens. Os diagramas refletem essa captura e podem ser exportados localmente com Java e PlantUML.
+
+**Validação realizada**
+
+Consulta ao banco `gerador_api_demo` em PostgreSQL 17.11. Conferência das nove tabelas e dos nomes e tipos das 78 colunas contra `01-schema.sql`. Verificação das nove relações e da chave composta de `resumos_diarios`. Conferência por SHA-256 dos quatro arquivos movimentados. Renderização e inspeção visual dos DERs e geração dos diagramas existentes nos novos caminhos.
+
+**Resultado**
+
+Documentação organizada e modelagem baseada no banco real. Foram observados nove tabelas, duas views, nove FKs e 28 índices. O schema `public` estava vazio de tabelas e views. As contagens estão preservadas na captura de metadados.
+
+**Problemas encontrados e soluções**
+
+A documentação descrevia a carga como integralmente idempotente. Os scripts utilizam janelas relativas a `now()`, permitindo novos registros em execuções posteriores. Essa característica foi explicitada na documentação. Campos com tipos parametrizados foram marcados como atributos no PlantUML para garantir a exibição de `numeric`, `varchar` e `char`.
+
+**Possível utilização no TCC**
+
+Descrição do ambiente experimental, modelagem do banco de demonstração, apresentação da ferramenta e rastreabilidade dos artefatos utilizados na avaliação.

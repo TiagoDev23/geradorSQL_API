@@ -202,6 +202,9 @@ Meu-gerador-de-api/
 ├── packages/
 │   └── contracts/  reservado para contratos compartilhados
 ├── docs/
+│   ├── diagramas/          fontes de casos de uso e classes
+│   ├── modelagem-de-dados/ DER e metadados do banco de demonstração
+│   └── out/                imagens da documentação
 ├── infra/
 │   ├── benchmark/      script de avaliação do runtime
 │   └── demo-database/  scripts SQL do banco de demonstração

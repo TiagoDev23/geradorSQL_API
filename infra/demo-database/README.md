@@ -6,6 +6,9 @@ e validação da plataforma.
 Documentação completa da estrutura:
 [`docs/METEOROLOGY_DATABASE.md`](../../docs/METEOROLOGY_DATABASE.md).
 
+DER, dicionário e metadados do banco real em
+[`docs/modelagem-de-dados`](../../docs/modelagem-de-dados/README.md).
+
 > **Dados sintéticos.** Gerados por expressões determinísticas. Não provêm de
 > nenhum serviço meteorológico e não devem ser usados para decisão real.
 
@@ -40,8 +43,11 @@ A senha fica em `.env`, na raiz do repositório, e não é registrada aqui.
 | `04-seed.sql` | Carga inicial pequena, adequada ao desenvolvimento |
 | `scripts/generate-observations.sql` | Geração parametrizável de volume |
 
-Todos são **idempotentes**: reexecutar não duplica objetos nem registros.
-Nenhum deles contém `DROP`.
+A estrutura utiliza `IF NOT EXISTS` e as views usam `CREATE OR REPLACE`.
+A carga trata conflitos de chave, mas usa janelas relativas a `now()` e pode
+acrescentar observações e previsões quando executada em outro instante.
+Eventos e impactos são inseridos apenas quando suas tabelas estão vazias.
+Nenhum dos scripts contém `DROP`.
 
 Execute na ordem numérica — `01` antes de `02`, e assim por diante.
 

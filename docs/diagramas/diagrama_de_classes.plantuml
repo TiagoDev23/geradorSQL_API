@@ -1,0 +1,149 @@
+@startuml
+ title Diagrama de classes de domínio — Gerador de Endpoints REST
+ top to bottom direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam ranksep 35
+skinparam linetype ortho
+skinparam nodesep 50
+skinparam classBackgroundColor white
+skinparam classBorderColor black
+hide empty methods
+hide circle
+
+' Fonte: apps/api/prisma/schema.prisma.
+' Modelo de domínio persistido. Operações são implementadas nos serviços NestJS.
+' As associações representam os campos relacionais.
+' A multiplicidade [0..1] indica atributo opcional.
+together {
+class User {
+    id : String {id}
+    name : String [0..1]
+    email : String {unique}
+    passwordHash : String
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+class Project {
+    id : String {id}
+    name : String
+    slug : String {unique}
+    description : String [0..1]
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+class ApiKey {
+    id : String {id}
+    name : String
+    keyPrefix : String
+    keyHash : String {unique}
+    expiresAt : DateTime [0..1]
+    revokedAt : DateTime [0..1]
+    lastUsedAt : DateTime [0..1]
+    createdAt : DateTime
+}
+}
+
+together {
+class DatabaseConnection {
+    id : String {id}
+    name : String
+    host : String
+    port : Integer = 5432
+    databaseName : String
+    defaultSchema : String = "public"
+    username : String
+    passwordEncrypted : String
+    sslMode : DatabaseSslMode = DISABLE
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+class SavedQuery {
+    id : String {id}
+    name : String
+    description : String [0..1]
+    sql : String
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+class Endpoint {
+    id : String {id}
+    name : String
+    description : String [0..1]
+    slug : String
+    version : String = "v1"
+    isPublished : Boolean = false
+    publishedAt : DateTime [0..1]
+    maxRows : Integer = 1000
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+}
+
+together {
+class QueryParameter {
+    id : String {id}
+    name : String
+    description : String [0..1]
+    type : QueryParameterType
+    position : Integer
+    required : Boolean = true
+    defaultValue : String [0..1]
+    createdAt : DateTime
+    updatedAt : DateTime
+}
+
+class RequestLog {
+    id : String {id}
+    statusCode : Integer
+    durationMs : Integer
+    rowCount : Integer [0..1]
+    errorCode : String [0..1]
+    createdAt : DateTime
+}
+enum DatabaseSslMode <<enumeration>> {
+    DISABLE
+    REQUIRE
+}
+}
+
+enum QueryParameterType <<enumeration>> {
+    STRING
+    INTEGER
+    FLOAT
+    BOOLEAN
+    DATE
+    DATETIME
+    UUID
+}
+' Grade de posicionamento independente das associações do domínio.
+User -[hidden]right- Project
+Project -[hidden]right- ApiKey
+DatabaseConnection -[hidden]right- SavedQuery
+SavedQuery -[hidden]right- Endpoint
+DatabaseSslMode -[hidden]right- QueryParameter
+QueryParameter -[hidden]right- RequestLog
+User -[hidden]down- DatabaseConnection
+Project -[hidden]down- SavedQuery
+ApiKey -[hidden]down- Endpoint
+DatabaseConnection -[hidden]down- DatabaseSslMode
+SavedQuery -[hidden]down- QueryParameter
+Endpoint -[hidden]down- RequestLog
+QueryParameter -[hidden]down- QueryParameterType
+
+User "1" -[norank]- "0..*" Project
+Project "1" -[norank]- "0..*" DatabaseConnection
+Project "1" -[norank]- "0..*" Endpoint
+Project "1" -[norank]- "0..*" ApiKey
+DatabaseConnection "1" -[norank]- "0..*" SavedQuery
+SavedQuery "1" *-[norank]- "0..*" QueryParameter
+SavedQuery "1" -[norank]- "0..*" Endpoint
+Endpoint "1" -[norank]- "0..*" RequestLog
+ApiKey "0..1" -[norank]- "0..*" RequestLog
+DatabaseConnection .[norank].> DatabaseSslMode
+QueryParameter .[norank].> QueryParameterType
+
+@enduml

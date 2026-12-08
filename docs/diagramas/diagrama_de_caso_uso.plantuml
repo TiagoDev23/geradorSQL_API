@@ -1,0 +1,64 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam nodesep 10
+skinparam ranksep 25
+skinparam padding 4
+scale max 600*870
+' A4 retrato: inserir com largura máxima de 16 cm e altura máxima de 23,2 cm.
+' Reserva espaço para legenda e fonte na área útil de 16 x 24,7 cm.
+skinparam packageStyle rectangle
+skinparam actorStyle stickman
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor black
+
+' Fontes: docs/SPEC.md e controllers em apps/api/src.
+' As associações indicam participação, sem impor ordem de execução.
+actor "Usuário" as Usuario
+actor "Aplicação\nconsumidora" as Consumidor
+actor "PostgreSQL externo" as Banco <<sistema externo>>
+
+rectangle "Gerador de APIs REST" {
+    usecase "Criar conta" as Cadastro
+    usecase "Entrar na plataforma" as Login
+    usecase "Gerenciar projetos" as Projetos
+    usecase "Gerenciar conexões\nPostgreSQL" as Conexoes
+    usecase "Testar conexão" as TestarConexao
+    usecase "Explorar estrutura\ndo banco" as Explorar
+    usecase "Gerenciar consultas\ne parâmetros" as Consultas
+    usecase "Testar consulta" as TestarConsulta
+    usecase "Gerenciar endpoints\nversionados" as Endpoints
+    usecase "Publicar / despublicar\nendpoint" as Publicar
+    usecase "Gerenciar API Keys" as Chaves
+    usecase "Consultar logs e métricas" as Logs
+    usecase "Consultar OpenAPI" as OpenAPI
+    usecase "Consumir endpoint" as Consumir
+    usecase "Validar API Key\ndo projeto" as ValidarChave
+}
+Usuario -- Cadastro
+Usuario -- Login
+Usuario -- Projetos
+Usuario -- Conexoes
+Usuario -- TestarConexao
+Usuario -- Explorar
+Usuario -- Consultas
+Usuario -- TestarConsulta
+Usuario -- Endpoints
+Usuario -- Publicar
+Usuario -- Chaves
+Usuario -- Logs
+Usuario -- OpenAPI
+Consumidor -- Consumir
+Consumir ..> ValidarChave : <<include>>
+TestarConexao -- Banco
+Explorar -- Banco
+TestarConsulta -- Banco
+Consumir -- Banco
+
+' Cadastrar conexão e testar conexão são ações independentes.
+' Criar endpoint referencia uma consulta salva e permite publicação posterior.
+' Parâmetros são opcionais e pertencem à definição da consulta.
+@enduml

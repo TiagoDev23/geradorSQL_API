@@ -1,0 +1,101 @@
+@startuml
+' Fonte: metadados-demo.json, consultados no PostgreSQL real.
+' Notação pé de galinha. Todos os FKs atuais são NOT NULL.
+' A versão resumida exibe PKs, FKs e atributos selecionados.
+top to bottom direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 35
+skinparam classBackgroundColor white
+skinparam classBorderColor black
+hide circle
+hide methods
+together {
+entity "referencia.\nestados" as estados {
+  {field} * id : smallint <<PK>>
+  {field} * sigla : char(2)
+}
+entity "referencia.\ntipos_evento" as tipos_evento {
+  {field} * id : smallint <<PK>>
+  {field} * codigo : varchar(50)
+}
+}
+together {
+entity "referencia.\nmunicipios" as municipios {
+  {field} * id : bigint <<PK>>
+  {field} * estado_id : smallint <<FK>>
+  {field} * nome : varchar(150)
+}
+entity "meteorologia.\neventos_climaticos" as eventos_climaticos {
+  {field} * id : bigint <<PK>>
+  {field} * tipo_evento_id : smallint <<FK>>
+  {field} * municipio_id : bigint <<FK>>
+  {field} * inicio_em : timestamptz
+  {field} * severidade : varchar(20)
+}
+}
+together {
+entity "referencia.\nestacoes" as estacoes {
+  {field} * id : bigint <<PK>>
+  {field} * codigo : varchar(30)
+  {field} * municipio_id : bigint <<FK>>
+}
+entity "impactos.\nimpactos_climaticos" as impactos_climaticos {
+  {field} * id : bigint <<PK>>
+  {field} * evento_id : bigint <<FK>>
+  {field} * municipio_id : bigint <<FK>>
+  {field} pessoas_afetadas : integer
+}
+}
+together {
+entity "meteorologia.\nobservacoes" as observacoes {
+  {field} * id : bigint <<PK>>
+  {field} * estacao_id : bigint <<FK>>
+  {field} * observado_em : timestamptz
+  {field} temperatura : numeric(5,2)
+}
+entity "meteorologia.\nprevisoes" as previsoes {
+  {field} * id : bigint <<PK>>
+  {field} * municipio_id : bigint <<FK>>
+  {field} * gerada_em : timestamptz
+  {field} * prevista_para : timestamptz
+}
+}
+together {
+entity "meteorologia.\nresumos_diarios" as resumos_diarios {
+  {field} * estacao_id : bigint <<PK, FK>>
+  {field} * data : date <<PK>>
+  {field} temperatura_media : numeric(5,2)
+}
+}
+estados -[hidden]right- tipos_evento
+estados -[hidden]down- municipios
+tipos_evento -[hidden]down- eventos_climaticos
+municipios -[hidden]right- eventos_climaticos
+municipios -[hidden]down- estacoes
+eventos_climaticos -[hidden]down- impactos_climaticos
+estacoes -[hidden]right- impactos_climaticos
+estacoes -[hidden]down- observacoes
+impactos_climaticos -[hidden]down- previsoes
+observacoes -[hidden]right- previsoes
+observacoes -[hidden]down- resumos_diarios
+eventos_climaticos ||-[norank]-o{ impactos_climaticos
+municipios ||-[norank]-o{ impactos_climaticos
+municipios ||-[norank]-o{ eventos_climaticos
+tipos_evento ||-[norank]-o{ eventos_climaticos
+estacoes ||-[norank]-o{ observacoes
+municipios ||-[norank]-o{ previsoes
+estacoes ||-[norank]-o{ resumos_diarios
+municipios ||-[norank]-o{ estacoes
+estados ||-[norank]-o{ municipios
+legend bottom
+  PK = chave primária | FK = chave estrangeira | * = NOT NULL
+  || = exatamente um | o{ = zero ou muitos
+  resumos_diarios possui PK composta por (estacao_id, data).
+endlegend
+@enduml
